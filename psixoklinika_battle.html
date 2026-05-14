@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>🏥 PsixoKlinika Battle</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Nunito:wght@400;600;700;800&display=swap');
+
+:root {
+  --blue:#0a84ff; --pink:#ff375f; --gold:#ffd60a; --green:#30d158;
+  --red:#ff453a; --purple:#bf5af2; --orange:#ff9f0a;
+  --bg:#080810; --card:#111120; --card2:#181830; --border:#1f1f3a;
+  --text:#eeeef5; --muted:#5a5a7a;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+
+.screen{display:none;position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;padding:20px 16px 40px}
+.screen.active{display:block}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:16px;padding:20px}
+
+/* ── TYPOGRAPHY ── */
+.logo{font-family:'Orbitron',monospace;font-size:clamp(24px,7vw,48px);font-weight:900;line-height:1.1;text-align:center;background:linear-gradient(135deg,var(--blue),var(--purple),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 30px rgba(10,132,255,.4))}
+.section-title{font-family:'Orbitron',monospace;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px}
+h2{font-family:'Orbitron',monospace;font-size:16px;font-weight:700;text-align:center}
+
+/* ── INPUTS ── */
+input[type=text],input[type=password]{width:100%;background:var(--card);border:2px solid var(--border);border-radius:14px;padding:14px 18px;font-size:15px;font-family:'Nunito',sans-serif;color:var(--text);outline:none;transition:border-color .2s}
+input:focus{border-color:var(--blue)}
+input::placeholder{color:var(--muted)}
+
+/* ── BUTTONS ── */
+.btn{width:100%;padding:15px;border-radius:14px;font-family:'Orbitron',monospace;font-size:12px;font-weight:700;letter-spacing:1px;border:none;cursor:pointer;transition:all .2s;text-transform:uppercase}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;box-shadow:0 4px 20px rgba(10,132,255,.35)}
+.btn-pink{background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff;box-shadow:0 4px 20px rgba(255,55,95,.35)}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--orange));color:#080810}
+.btn-green{background:linear-gradient(135deg,var(--green),#00c875);color:#080810}
+.btn-red{background:linear-gradient(135deg,var(--red),#c0392b);color:#fff}
+.btn-ghost{background:transparent;border:2px solid var(--border);color:var(--muted)}
+.btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+.btn-sm{padding:10px 16px;font-size:10px;border-radius:10px;width:auto}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px}
+.card2{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px}
+
+/* ── TEAM BUTTONS ── */
+.team-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:380px}
+.team-btn{padding:22px 12px;border-radius:16px;border:2px solid;cursor:pointer;transition:all .25s;text-align:center;background:transparent}
+.team-btn.boys{border-color:rgba(10,132,255,.4);color:var(--blue)}
+.team-btn.boys.sel,.team-btn.boys:active{background:rgba(10,132,255,.15);border-color:var(--blue);box-shadow:0 0 24px rgba(10,132,255,.3)}
+.team-btn.girls{border-color:rgba(255,55,95,.4);color:var(--pink)}
+.team-btn.girls.sel,.team-btn.girls:active{background:rgba(255,55,95,.15);border-color:var(--pink);box-shadow:0 0 24px rgba(255,55,95,.3)}
+.team-emoji{font-size:34px;display:block;margin-bottom:6px}
+.team-label{font-family:'Orbitron',monospace;font-size:12px;font-weight:700}
+.team-count{font-size:11px;opacity:.6;margin-top:4px}
+
+/* ── DOCTOR CARDS ── */
+.doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;width:100%}
+.doc-card{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:14px 8px;cursor:pointer;transition:all .2s;text-align:center;position:relative}
+.doc-card:active,.doc-card.sel{border-color:var(--gold);background:rgba(255,214,10,.08)}
+.doc-card.taken{opacity:.3;cursor:not-allowed;pointer-events:none}
+.doc-card.taken::after{content:"BAND";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--red);color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;white-space:nowrap}
+.doc-emoji{font-size:26px;display:block;margin-bottom:6px}
+.doc-name{font-size:10px;font-weight:700;line-height:1.3}
+
+/* ── GAME HEADER ── */
+.game-header{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(8,8,16,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;justify-content:space-between}
+.score-pill{display:flex;align-items:center;gap:6px;font-family:'Orbitron',monospace;font-size:13px;font-weight:700}
+.score-num{background:var(--card2);border-radius:8px;padding:4px 10px;font-size:17px;min-width:36px;text-align:center}
+
+/* ── TIMER ── */
+.timer-wrap{position:relative;width:54px;height:54px}
+.timer-wrap svg{transform:rotate(-90deg)}
+.timer-wrap circle{fill:none;stroke-width:4;stroke-linecap:round}
+.timer-bg-c{stroke:var(--border)}
+.timer-fg-c{stroke:var(--green);transition:stroke-dashoffset 1s linear,stroke .5s}
+.timer-val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:12px;font-weight:700}
+
+/* ── QUESTION ── */
+.game-body{padding:80px 14px 20px;max-width:600px;margin:0 auto}
+.q-topic{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--blue);margin-bottom:8px}
+.q-text{font-size:15px;font-weight:700;line-height:1.5;color:var(--text)}
+.penalty-notice{display:inline-flex;align-items:center;gap:6px;background:rgba(255,69,58,.12);border:1px solid rgba(255,69,58,.4);color:var(--red);font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;margin-top:8px}
+
+.opt-btn{width:100%;background:var(--card);border:2px solid var(--border);border-radius:13px;padding:13px 14px;text-align:left;cursor:pointer;transition:all .2s;font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.opt-btn:active:not(:disabled){border-color:var(--blue);background:rgba(10,132,255,.08)}
+.opt-btn:disabled{cursor:not-allowed}
+.opt-letter{width:30px;height:30px;border-radius:8px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0;font-family:'Orbitron',monospace;transition:all .2s}
+.opt-btn.correct{border-color:var(--green);background:rgba(48,209,88,.1)}
+.opt-btn.correct .opt-letter{background:var(--green);color:#080810}
+.opt-btn.wrong{border-color:var(--red);background:rgba(255,69,58,.1)}
+.opt-btn.wrong .opt-letter{background:var(--red);color:#fff}
+
+.my-score-bar{background:var(--card);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.streak-pill{background:rgba(255,159,10,.15);border:1px solid rgba(255,159,10,.4);color:var(--orange);font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;font-family:'Orbitron',monospace;display:none}
+.streak-pill.show{display:inline}
+
+/* ── PATIENT ANIMATION ── */
+.patient-anim-overlay{position:fixed;inset:0;z-index:500;background:rgba(8,8,16,.9);display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+.patient-anim-overlay.show{display:flex}
+.hospital-scene{font-size:60px;animation:walk-in 5s ease-out forwards}
+@keyframes walk-in{
+  0%{transform:translateX(-200px);opacity:0}
+  20%{transform:translateX(0);opacity:1}
+  60%{transform:translateX(0);opacity:1}
+  80%{transform:translateX(40px) scale(1.05);opacity:1}
+  100%{transform:translateX(200px);opacity:0}
+}
+.hospital-door{font-size:40px;margin-left:20px}
+.patient-text{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;color:var(--gold);text-align:center;animation:fade-txt 5s forwards}
+@keyframes fade-txt{0%,90%{opacity:1}100%{opacity:0}}
+.patient-sub{font-size:13px;color:var(--muted);text-align:center;animation:fade-txt 5s forwards}
+
+/* ── FEEDBACK ── */
+.feedback-overlay{position:fixed;inset:0;z-index:400;background:rgba(8,8,16,.8);display:none;align-items:center;justify-content:center}
+.feedback-overlay.show{display:flex}
+.feedback-box{background:var(--card);border-radius:20px;padding:28px;text-align:center;max-width:320px;width:90%;border:2px solid}
+.fb-emoji{font-size:52px;display:block;margin-bottom:10px}
+.fb-title{font-family:'Orbitron',monospace;font-size:20px;font-weight:900}
+.fb-sub{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.5}
+
+/* ── PENALTY SCREEN ── */
+.penalty-full{position:fixed;inset:0;z-index:600;background:rgba(8,8,16,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
+.penalty-full.show{display:flex}
+
+/* ── WAITING ── */
+.wait-card{text-align:center;padding:28px 20px;max-width:380px;width:100%}
+.pulse{width:12px;height:12px;border-radius:50%;background:var(--gold);animation:pulseA 1.2s infinite;margin:16px auto}
+@keyframes pulseA{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.6);opacity:.4}}
+
+/* ── ADMIN ── */
+.admin-header{background:var(--card);border-bottom:1px solid var(--border);padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:50}
+.admin-body{padding:16px;max-width:800px;margin:0 auto}
+.live-dot-wrap{display:inline-flex;align-items:center;gap:5px;background:rgba(255,69,58,.12);border:1px solid rgba(255,69,58,.4);color:var(--red);font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;font-family:'Orbitron',monospace}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--red);animation:pulseA .9s infinite}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.stat-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
+.stat-val{font-family:'Orbitron',monospace;font-size:22px;font-weight:900}
+.stat-lbl{font-size:10px;color:var(--muted);margin-top:2px}
+.player-row{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.player-rank{font-family:'Orbitron',monospace;font-size:11px;color:var(--muted);width:22px}
+.team-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+
+/* ── BATTLE LIST ── */
+.battle-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;transition:all .2s}
+.battle-item:hover{border-color:var(--blue)}
+.battle-status{font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;font-family:'Orbitron',monospace}
+.bs-waiting{background:rgba(255,214,10,.12);color:var(--gold)}
+.bs-live{background:rgba(255,69,58,.12);color:var(--red)}
+.bs-done{background:rgba(48,209,88,.12);color:var(--green)}
+
+/* ── RESULTS ── */
+.confetti-c{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.conf{position:absolute;border-radius:2px;animation:fall 2.5s ease-in forwards}
+@keyframes fall{0%{opacity:1;transform:translateY(-20px) rotate(0)}100%{opacity:0;transform:translateY(105vh) rotate(720deg)}}
+.podium-wrap{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;align-items:end;width:100%;max-width:360px}
+.pod-item{text-align:center}
+.pod-block{border-radius:10px 10px 0 0;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:20px;font-weight:900;color:#080810}
+.pod-1{background:var(--gold);height:80px}
+.pod-2{background:#c0c0c0;height:60px}
+.pod-3{background:#cd7f32;height:44px}
+
+/* ── HISTORY ── */
+.history-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:8px}
+.history-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.history-name{font-family:'Orbitron',monospace;font-size:13px;font-weight:700}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 18px;font-size:13px;font-weight:600;z-index:999;transition:transform .3s;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ── MISC ── */
+.divider{width:100%;max-width:380px;height:1px;background:var(--border)}
+.info{color:var(--muted);font-size:13px;text-align:center;line-height:1.5}
+.tag-blue{display:inline-block;background:rgba(10,132,255,.15);color:var(--blue);font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px}
+.tag-pink{display:inline-block;background:rgba(255,55,95,.15);color:var(--pink);font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px}
+.gold-alert{background:rgba(255,214,10,.07);border:1px solid rgba(255,214,10,.25);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--gold);text-align:center;width:100%;max-width:380px}
+.spinner{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;margin:10px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.shake{animation:shake .4s}
+
+/* hospital live bars */
+.hos-bar{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin-top:4px}
+.hos-bar-fill{height:100%;border-radius:3px;transition:width .5s}
+</style>
+</head>
+<body>
+
+<!-- ══════ SCREEN: LANDING ══════ -->
+<div id="s-landing" class="screen active">
+<div class="center">
+  <div style="font-size:52px">🏥</div>
+  <div class="logo">PsixoKlinika<br>Battle</div>
+  <p class="info">Psixologiya bo'yicha jonli musobaqa</p>
+  <div class="divider"></div>
+  <div style="width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px">
+    <input id="inp-nick" type="text" placeholder="Nickname kiriting..." maxlength="20"/>
+    <button class="btn btn-primary" onclick="goTeam()">Davom etish →</button>
+  </div>
+  <div class="divider"></div>
+  <button class="btn btn-ghost" style="max-width:380px" onclick="show('s-admin-login')">🎓 Ustoz paneli</button>
+</div>
+</div>
+
+<!-- ══════ SCREEN: ADMIN LOGIN ══════ -->
+<div id="s-admin-login" class="screen">
+<div class="center">
+  <div style="font-size:44px">🔐</div>
+  <h2>Ustoz Paneli</h2>
+  <div style="width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px">
+    <input id="inp-admin-pass" type="text" placeholder="Login: TIB2DAV"/>
+    <button class="btn btn-gold" onclick="adminLogin()">Kirish</button>
+    <button class="btn btn-ghost" onclick="show('s-landing')">← Orqaga</button>
+  </div>
+</div>
+</div>
+
+<!-- ══════ SCREEN: TEAM ══════ -->
+<div id="s-team" class="screen">
+<div class="center">
+  <h2>Jamoa tanlang</h2>
+  <p class="info">Salom, <strong id="lbl-nick"></strong>!</p>
+  <div class="team-grid">
+    <div class="team-btn boys" id="btn-boys" onclick="pickTeam('boys')">
+      <span class="team-emoji">👦</span>
+      <span class="team-label">Yigitlar</span>
+      <span class="team-count" id="cnt-boys">0/7</span>
+    </div>
+    <div class="team-btn girls" id="btn-girls" onclick="pickTeam('girls')">
+      <span class="team-emoji">👧</span>
+      <span class="team-label">Qizlar</span>
+      <span class="team-count" id="cnt-girls">0/7</span>
+    </div>
+  </div>
+  <button class="btn btn-ghost" style="max-width:380px" onclick="show('s-landing')">← Orqaga</button>
+</div>
+</div>
+
+<!-- ══════ SCREEN: DOCTOR ══════ -->
+<div id="s-doctor" class="screen">
+<div class="center" style="justify-content:flex-start;padding-top:30px">
+  <h2>Mutaxassislik tanlang</h2>
+  <p class="info" id="lbl-doc-team">Jamoangiz</p>
+  <div class="doc-grid" id="doc-grid" style="max-width:420px;width:100%"></div>
+  <div class="gold-alert">⚠️ Har bir mutaxassislik jamoada 1 kishiga beriladi</div>
+  <button class="btn btn-green" style="max-width:380px" onclick="confirmDoc()">✅ Tasdiqlash</button>
+  <button class="btn btn-ghost" style="max-width:380px" onclick="show('s-team')">← Orqaga</button>
+</div>
+</div>
+
+<!-- ══════ SCREEN: WAITING ══════ -->
+<div id="s-waiting" class="screen">
+<div class="center">
+  <div class="card wait-card">
+    <div style="font-size:44px" id="wait-emoji">🏥</div>
+    <div style="height:8px"></div>
+    <h2 id="wait-name">Kutmoqdasiz...</h2>
+    <p class="info" id="wait-role">O'yin boshlanishini kuting</p>
+    <div class="pulse"></div>
+    <p class="info">Ustoz o'yinni boshlaganida avtomatik o'tiladi</p>
+    <div style="height:14px"></div>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <span class="tag-blue" id="wait-boys-cnt">👦 0</span>
+      <span class="tag-pink" id="wait-girls-cnt">👧 0</span>
+    </div>
+  </div>
+  <div class="gold-alert">🏥 Kasalxona qurilmoqda...</div>
+</div>
+</div>
+
+<!-- ══════ SCREEN: GAME ══════ -->
+<div id="s-game" class="screen" style="padding:0">
+  <!-- Header -->
+  <div class="game-header">
+    <div class="score-pill">
+      <span>👦</span>
+      <span class="score-num" id="hdr-boys" style="color:var(--blue)">0</span>
+    </div>
+    <div class="timer-wrap">
+      <svg width="54" height="54" viewBox="0 0 54 54">
+        <circle class="timer-bg-c" cx="27" cy="27" r="23"/>
+        <circle class="timer-fg-c" id="timer-circle" cx="27" cy="27" r="23"
+          stroke-dasharray="144.5" stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-val" id="timer-txt">8:00</div>
+    </div>
+    <div class="score-pill">
+      <span class="score-num" id="hdr-girls" style="color:var(--pink)">0</span>
+      <span>👧</span>
+    </div>
+  </div>
+
+  <div class="game-body">
+    <!-- My score bar -->
+    <div class="my-score-bar" id="my-score-bar">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span id="my-doc-emoji" style="font-size:24px">👨‍⚕️</span>
+        <div>
+          <div style="font-weight:800;font-size:14px" id="my-nick-lbl">-</div>
+          <div style="font-size:11px;color:var(--muted)" id="my-role-lbl">-</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-family:'Orbitron',monospace;font-size:16px;font-weight:900;color:var(--gold)" id="my-score-lbl">0</div>
+        <span class="streak-pill" id="streak-pill">🔥 STREAK!</span>
+      </div>
+    </div>
+
+    <!-- Question card -->
+    <div class="card" id="q-card" style="margin-bottom:12px">
+      <div class="q-topic" id="q-topic">-</div>
+      <div class="q-text" id="q-text">Savol yuklanmoqda...</div>
+      <div class="penalty-notice" id="pen-notice" style="display:none">⚠️ JARIMA SAVOL — noto'g'ri: -5 bal!</div>
+    </div>
+
+    <!-- Options -->
+    <div id="opts-wrap"></div>
+  </div>
+</div>
+
+<!-- ══════ PATIENT ANIMATION ══════ -->
+<div class="patient-anim-overlay" id="patient-anim">
+  <div style="display:flex;align-items:center;gap:16px">
+    <div class="hospital-scene" id="pat-char">🤒</div>
+    <div class="hospital-door">🚪🏥</div>
+  </div>
+  <div class="patient-text" id="pat-text">Bemor qabulga kelmoqda...</div>
+  <div class="patient-sub" id="pat-sub">Shifokor tayyor!</div>
+</div>
+
+<!-- ══════ FEEDBACK ══════ -->
+<div class="feedback-overlay" id="fb-overlay">
+  <div class="feedback-box" id="fb-box">
+    <span class="fb-emoji" id="fb-emoji">✅</span>
+    <div class="fb-title" id="fb-title">To'g'ri!</div>
+    <div class="fb-sub" id="fb-sub"></div>
+  </div>
+</div>
+
+<!-- ══════ PENALTY FULL SCREEN ══════ -->
+<div class="penalty-full" id="pen-full">
+  <div style="font-size:52px">⚠️</div>
+  <div style="font-family:'Orbitron',monospace;font-size:18px;font-weight:900;color:var(--red);text-align:center">JARIMA SAVOL!</div>
+  <p class="info">Raqib jamoadan jarima savol keldi!</p>
+  <div class="card" style="max-width:420px;width:100%">
+    <div class="q-topic" id="pen-topic">-</div>
+    <div class="q-text" id="pen-text">-</div>
+  </div>
+  <div id="pen-opts" style="width:100%;max-width:420px"></div>
+  <p class="info" style="font-size:12px">Noto'g'ri javob: <strong style="color:var(--red)">-5 bal</strong></p>
+</div>
+
+<!-- ══════ SCREEN: HOSPITAL ══════ -->
+<div id="s-hospital" class="screen">
+  <div style="text-align:center;padding:20px 16px 12px">
+    <div style="font-size:40px">🏥</div>
+    <h2>Kasalxona Holati</h2>
+    <div style="margin-top:6px"><span class="live-dot-wrap"><span class="live-dot"></span>LIVE</span></div>
+  </div>
+  <div id="hospital-content" style="padding:0 14px 20px;max-width:700px;margin:0 auto"></div>
+</div>
+
+<!-- ══════ SCREEN: RESULTS ══════ -->
+<div id="s-results" class="screen">
+<div class="center">
+  <div class="confetti-c" id="confetti"></div>
+  <div style="font-size:60px" id="res-banner">🏆</div>
+  <div style="font-family:'Orbitron',monospace;font-size:20px;font-weight:900;text-align:center" id="res-winner">G'olib!</div>
+  <p class="info" id="res-sub">-</p>
+  <div class="podium-wrap" id="podium"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:360px;width:100%">
+    <div class="stat-box"><div class="stat-val" id="res-boys" style="color:var(--blue)">0</div><div class="stat-lbl">👦 Yigitlar</div></div>
+    <div class="stat-box"><div class="stat-val" id="res-girls" style="color:var(--pink)">0</div><div class="stat-lbl">👧 Qizlar</div></div>
+  </div>
+  <button class="btn btn-ghost" style="max-width:360px" onclick="show('s-landing')">🏠 Bosh sahifa</button>
+</div>
+</div>
+
+<!-- ══════ SCREEN: ADMIN DASHBOARD ══════ -->
+<div id="s-admin" class="screen" style="padding:0">
+  <div class="admin-header">
+    <span style="font-size:26px">🎓</span>
+    <div style="flex:1">
+      <div style="font-family:'Orbitron',monospace;font-size:14px;font-weight:700">Ustoz Paneli</div>
+      <div style="font-size:11px;color:var(--muted)">TIB2DAV</div>
+    </div>
+    <span class="live-dot-wrap"><span class="live-dot"></span>LIVE</span>
+  </div>
+
+  <div class="admin-body">
+    <!-- TABS -->
+    <div style="display:flex;gap:6px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px">
+      <button class="btn btn-primary btn-sm" onclick="adminTab('battles')" id="tab-battles">⚔️ Battlelar</button>
+      <button class="btn btn-ghost btn-sm" onclick="adminTab('live')" id="tab-live">📊 Live</button>
+      <button class="btn btn-ghost btn-sm" onclick="adminTab('history')" id="tab-history">📋 Tarix</button>
+    </div>
+
+    <!-- TAB: BATTLES -->
+    <div id="tab-content-battles">
+      <div class="section-title">Yangi Battle yaratish</div>
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <input type="text" id="inp-battle-name" placeholder="Battle nomi (masalan: 1-sinov)"/>
+          <button class="btn btn-green" onclick="createBattle()">➕ Battle yaratish</button>
+        </div>
+      </div>
+
+      <div class="section-title">Mavjud Battlelar</div>
+      <div id="battles-list"></div>
+    </div>
+
+    <!-- TAB: LIVE -->
+    <div id="tab-content-live" style="display:none">
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-val" id="adm-players" style="color:var(--blue)">0</div><div class="stat-lbl">O'yinchilar</div></div>
+        <div class="stat-box"><div class="stat-val" id="adm-answered" style="color:var(--green)">0</div><div class="stat-lbl">Savollar</div></div>
+        <div class="stat-box"><div class="stat-val" id="adm-status" style="color:var(--gold);font-size:11px">Kutilmoqda</div><div class="stat-lbl">Holat</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">
+        <div class="stat-box"><div class="stat-val" id="adm-boys-sc" style="color:var(--blue)">0</div><div class="stat-lbl">👦 Yigitlar</div></div>
+        <div class="stat-box"><div class="stat-val" id="adm-girls-sc" style="color:var(--pink)">0</div><div class="stat-lbl">👧 Qizlar</div></div>
+      </div>
+
+      <div class="section-title">Kasalxona (live)</div>
+      <div id="adm-hospital" style="margin-bottom:16px"></div>
+
+      <div class="section-title">O'yinchilar reytingi</div>
+      <div id="adm-players-list"></div>
+    </div>
+
+    <!-- TAB: HISTORY -->
+    <div id="tab-content-history" style="display:none">
+      <div class="section-title">Battle tarixi</div>
+      <div id="history-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════ FIREBASE + GAME LOGIC ══════ -->
+<script>
+// ══════════════════════════════════════════════
+// FIREBASE CONFIG — anonim autentifikatsiya yo'q,
+// realtime database open read/write ishlatiladi
+// ══════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyDtKKXScvgZvtavRD8504YJE",
+  authDomain: "psixoklinik.firebaseapp.com",
+  databaseURL: "https://psixoklinik-default-rtdb.firebaseio.com",
+  projectId: "psixoklinik",
+  storageBucket: "psixoklinik.firebasestorage.app",
+  messagingSenderId: "777715169066",
+  appId: "1:777715169066:web:fd4117d85b8",
+  measurementId: "G-RZWB54QEM2"
+};
+
+// ═══ OFFLINE FALLBACK — localStorage simulation ═══
+// Agar Firebase ulanmasa, demo rejimida ishlaydi
+let db = null;
+let useLocal = false;
+
+try {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+} catch(e) {
+  useLocal = true;
+}
+
+// ══════════════════════════════════════════════
+// LOCAL STORAGE SIMULATION (offline/demo mode)
+// ══════════════════════════════════════════════
+const LS_KEY = 'psixo_v4';
+
+function lsGet(path) {
+  try {
+    const data = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    return path.split('/').reduce((o,k) => o&&o[k], data);
+  } catch { return null; }
+}
+
+function lsSet(path, val) {
+  try {
+    const data = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    const keys = path.split('/');
+    let cur = data;
+    for (let i = 0; i < keys.length - 1; i++) {
+      if (!cur[keys[i]]) cur[keys[i]] = {};
+      cur = cur[keys[i]];
+    }
+    cur[keys[keys.length-1]] = val;
+    localStorage.setItem(LS_KEY, JSON.stringify(data));
+    triggerListeners(path, val);
+  } catch(e) {}
+}
+
+function lsPush(path, val) {
+  const id = 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+  lsSet(path + '/' + id, val);
+  return id;
+}
+
+const lsListeners = {};
+function triggerListeners(path, val) {
+  Object.keys(lsListeners).forEach(p => {
+    if (path.startsWith(p) || p.startsWith(path)) {
+      lsListeners[p](lsGet(p));
+    }
+  });
+}
+
+function lsOn(path, cb) {
+  lsListeners[path] = cb;
+  cb(lsGet(path));
+}
+
+// ══════════════════════════════════════════════
+// DB WRAPPER — works both Firebase & localStorage
+// ══════════════════════════════════════════════
+function dbSet(path, val) {
+  if (useLocal) { lsSet(path, val); return Promise.resolve(); }
+  return db.ref(path).set(val);
+}
+
+function dbPush(path, val) {
+  if (useLocal) { const id = lsPush(path, val); return Promise.resolve(id); }
+  return db.ref(path).push(val).then(r => r.key);
+}
+
+function dbUpdate(path, val) {
+  if (useLocal) {
+    Object.entries(val).forEach(([k,v]) => lsSet(path+'/'+k, v));
+    return Promise.resolve();
+  }
+  return db.ref(path).update(val);
+}
+
+function dbGet(path) {
+  if (useLocal) return Promise.resolve(lsGet(path));
+  return db.ref(path).once('value').then(s => s.val());
+}
+
+function dbOn(path, cb) {
+  if (useLocal) { lsOn(path, cb); return; }
+  db.ref(path).on('value', snap => cb(snap.val()));
+}
+
+function dbOff(path) {
+  if (useLocal) { delete lsListeners[path]; return; }
+  db.ref(path).off();
+}
+
+// ══════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════
+const ADMIN_PASS = 'TIB2DAV';
+const MAX_PER_TEAM = 7;
+const GAME_SECS = 8 * 60;
+const PTS_CORRECT = 10;
+const PTS_STREAK_BONUS = 3;
+const PTS_PENALTY = 5;
+
+const DOCTORS = [
+  {id:'stomatolog', name:'Stomatolog', emoji:'🦷'},
+  {id:'xirurg',     name:'Xirurg',     emoji:'🔪'},
+  {id:'terapevt',   name:'Terapevt',   emoji:'🩺'},
+  {id:'tez_tibbiy', name:'Tez Tibbiy', emoji:'🚑'},
+  {id:'nevrolog',   name:'Nevrolog',   emoji:'🧠'},
+  {id:'psixiatr',   name:'Psixiatr',   emoji:'🧬'},
+  {id:'pediatr',    name:'Pediatr',    emoji:'👶'},
+];
+
+const PATIENT_CHARS = ['🤒','🤕','😷','🤧','🧑‍🦽','👴','👵','🧒','👨','👩'];
+
+const QUESTIONS = [
+  {t:"Psixologiyaga kirish", q:"Psixologiya so'zi qaysi tildan va nima ma'noni anglatadi?", o:["Lotincha, 'fan' ma'nosi","Yunoncha, 'ruh haqidagi fan'","Arabcha, 'bilim'","Inglizcha, 'aql'"], a:1},
+  {t:"Psixologiyaga kirish", q:"Psixologiya fanining predmetini nima tashkil qiladi?", o:["Insonning biologik tuzilishi","Shaxsning psixikasi va psixologik xususiyatlari","Nerv tizimi va reflekslar","Ijtimoiy munosabatlar"], a:1},
+  {t:"Psixologiyaga kirish", q:"'Jon haqida' asarini kim yozgan?", o:["Platon","Sokrat","Arastu (Aristotel)","Dekart"], a:2},
+  {t:"Psixologiyaga kirish", q:"Animizm nima?", o:["Hayvonlar psixologiyasi","Jon odam tanasidagi ikkilamchi jism deb qarash","Materialistik ta'limot","Refleks nazariyasi"], a:1},
+  {t:"Psixologiyaga kirish", q:"Psixologiyaning 1-bosqichi qanday nomlanadi?", o:["Ong haqidagi fan","Hulq-atvor haqidagi fan","Jon haqidagi fan","Psixika mexanizmlari"], a:2},
+  {t:"Psixologiyaga kirish", q:"I.M.Sechenov qaysi nazariyani yaratdi?", o:["Assotsiatsiya nazariyasi","Reflektor nazariya","Gestalt psixologiya","Psixoanaliz"], a:1},
+  {t:"Psixologiyaga kirish", q:"Abu Ali ibn Sino dunyoda birinchi bo'lib nimani qo'llab ko'rdi?", o:["Refleks nazariyasi","Psixoterapevtik usullar","Diferensial psixologiya","Assotsiatsiya nazariyasi"], a:1},
+  {t:"Psixologiyaga kirish", q:"Psixikaning asosiy funktsiyalari qaysi?", o:["O'sish va rivojlanish","Aks ettirish va hulq-atvor nazorati","Sezish va harakat","Nutq va tafakkur"], a:1},
+  {t:"Diqqat", q:"Diqqatning nerv-fiziologik asosida qaysi refleks yotadi?", o:["Shartli refleks","Orientirovka (tekshirish) refleksi","Shartsiz refleks","Motor refleks"], a:1},
+  {t:"Diqqat", q:"I.P.Pavlov diqqatning fiziologik asosini nima deb ta'riflagan?", o:["Nerv tolalarining kuchliligi","Bosh miya po'stidagi optimal qo'zg'alish manbai","Orqa miyaning faoliyati","Reflektor yoyi"], a:1},
+  {t:"Diqqat", q:"Ixtiyorsiz diqqat qanday yuzaga keladi?", o:["Oldindan belgilangan maqsad asosida","Ongli sa'y-harakat bilan","To'satdan ta'sir qilgan sabab tufayli","Irodaviy kuch sarflash orqali"], a:2},
+  {t:"Diqqat", q:"Ixtiyoriydan so'nggi diqqat tushunchasini psixologiyaga kim kiritgan?", o:["I.P.Pavlov","N.F.Dobrinin","S.L.Rubinshteyn","A.N.Leontev"], a:1},
+  {t:"Diqqat", q:"Katta yoshli odamda diqqat ko'lami odatda qancha narsani qamraydi?", o:["1-2 ta","3-6 ta","7-9 ta","10-12 ta"], a:1},
+  {t:"Diqqat", q:"Dominantlik tamoyilini kim ilgari surgan?", o:["I.P.Pavlov","A.A.Uxtomskiy","L.S.Vigotskiy","I.M.Sechenov"], a:1},
+  {t:"Diqqat", q:"Diqqatning bo'linuvchanligi nimani anglatadi?", o:["Diqqatni uzoq ushlab turish","Bir vaqtda ikki narsaga diqqat qaratish","Diqqatni tez ko'chirish","Diqqat kengligini o'lchash"], a:1},
+  {t:"Xotira", q:"Xotiraning asosiy jarayonlari qaysi qatorda to'g'ri ko'rsatilgan?", o:["Sezish, idrok qilish, tafakkur","Esda olib qolish, esda saqlash, esga tushirish, unutish","Diqqat, xayol, nutq","His qilish, o'ylash, harakat"], a:1},
+  {t:"Xotira", q:"Assosiasiyalar necha turga bo'linadi?", o:["2 ta","3 ta","4 ta","5 ta"], a:1},
+  {t:"Xotira", q:"Yondoshlik assosiasiyasining asosida nima yotadi?", o:["O'xshashlik belgilari","Vaqt va fazoviy munosabatlar","Qarama-qarshi belgilar","Rang o'xshashligi"], a:1},
+  {t:"Xotira", q:"Operativ xotira nima?", o:["Uzoq vaqt saqlanadigan xotira","Bevosita faol harakatlar uchun xizmat qiluvchi xotira","Hissiy kechinmalarni saqlash","Harakat malakalarini saqlash"], a:1},
+  {t:"Xotira", q:"Eydetik obrazlar tushunchasini psixologiyaga kimlar kiritgan?", o:["I.P.Pavlov va I.M.Sechenov","Aka-uka Yenishlar","L.S.Vigotskiy va A.N.Leontev","Z.Freyd va A.Adler"], a:1},
+  {t:"Xotira", q:"So'z-mantiq xotirasida nima esda olinadi?", o:["Harakatlar va malakalar","Hissiyotlar va kechinmalar","Fikr va mulohazalar, hukm va xulosalar","Ovoz va musiqa"], a:2},
+  {t:"Xotira", q:"Harakat xotirasining asosiy ahamiyati nima?", o:["Faqat sport uchun kerak","Yurish, yozish, mehnat malakalarini tarkib toptirishning asosi","Faqat musiqa uchun kerak","Hissiy xotira bilan bir xil"], a:1},
+  {t:"Temperament", q:"Temperament haqidagi dastlabki ta'limotni kim yaratgan?", o:["Arastu","Gippokrat","I.P.Pavlov","Galen"], a:1},
+  {t:"Temperament", q:"I.P.Pavlov bo'yicha kuchli, muvozanatsiz tip qaysi temperamentga mos?", o:["Sangvinik","Xolerik","Flegmatik","Melanxolik"], a:1},
+  {t:"Temperament", q:"Flegmatik temperament qanday xususiyatlar bilan tavsiflanadi?", o:["Tez qo'zg'aluvchan, beqaror","Sekin, barqaror, emosional ko'rinishlar kuchsiz","Juda sezgir, pessimistik","Tez va kuchli reaksiya"], a:1},
+  {t:"Temperament", q:"Senzitivlik nima?", o:["Harakatlar tezligi","Psixik reaksiyani hosil qilish uchun zarur eng kuchsiz taassurot","Faollik darajasi","Ekstravertlik xususiyati"], a:1},
+  {t:"Temperament", q:"Melanxolik temperamenti qanday tavsiflanadi?", o:["Yuksak reaktivlik va faollik","Yuksak senzitivlik, sust faollik, introvertlik","Sust senzitivlik, yuksak faollik","Tez va o'zgaruvchan kayfiyat"], a:1},
+  {t:"Temperament", q:"'Temperamentum' lotincha nima ma'noni anglatadi?", o:["'Qorishma'","'Qismlarning bir-biriga munosabati'","'His qilish'","'Ruh'"], a:1},
+  {t:"Shaxs", q:"Dekart qaysi muhim kashfiyotni amalga oshirgan?", o:["Nerv hujayralarini kashf etdi","Hulq-atvorning reflektor tabiatga egaligini kashf etdi","Ongsiz jarayonlarni kashf etdi","Assotsiativ ta'limot asosini yaratdi"], a:1},
+  {t:"Shaxs", q:"Insonning bosh miyasi o'rta hisobda qancha gramm?", o:["800 g","1400 g","2000 g","600 g"], a:1},
+];
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let myId = null, myNick='', myTeam='', myDoc=null;
+let myScore=0, myStreak=0, myAnswered=0;
+let currentBattleId = null;
+let currentQ = null;
+let timerInt = null, pollInt = null;
+let timerLeft = GAME_SECS;
+let gameStarted=false, gameEnded=false;
+let answered = false;
+let usedQIdxs = [];
+
+// ══════════════════════════════════════════════
+// SCREEN MANAGEMENT
+// ══════════════════════════════════════════════
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+// LANDING
+// ══════════════════════════════════════════════
+function goTeam() {
+  const nick = document.getElementById('inp-nick').value.trim();
+  if (!nick) { toast('❌ Nickname kiriting!'); return; }
+
+  // Need active battle
+  dbGet('battles').then(battles => {
+    if (!battles) { toast('❌ Hozir faol battle yo\'q. Ustozni kuting!'); return; }
+    const active = Object.entries(battles).find(([id,b]) => b.status === 'waiting' || b.status === 'live');
+    if (!active) { toast('❌ Faol battle yo\'q. Ustozni kuting!'); return; }
+    currentBattleId = active[0];
+    myNick = nick;
+    document.getElementById('lbl-nick').textContent = nick;
+    refreshTeamCounts();
+    show('s-team');
+  });
+}
+
+function refreshTeamCounts() {
+  dbGet('battles/' + currentBattleId + '/players').then(players => {
+    let b=0, g=0;
+    if (players) Object.values(players).forEach(p => { if(p.team==='boys') b++; else g++; });
+    document.getElementById('cnt-boys').textContent = b+'/7';
+    document.getElementById('cnt-girls').textContent = g+'/7';
+  });
+}
+
+// ══════════════════════════════════════════════
+// TEAM PICK
+// ══════════════════════════════════════════════
+function pickTeam(team) {
+  dbGet('battles/' + currentBattleId + '/players').then(players => {
+    let cnt = players ? Object.values(players).filter(p => p.team===team).length : 0;
+    if (cnt >= MAX_PER_TEAM) { toast('❌ Bu jamoa to\'la!'); return; }
+    myTeam = team;
+    document.getElementById('lbl-doc-team').textContent =
+      (team==='boys'?'👦 Yigitlar':'👧 Qizlar') + ' jamoasi';
+    renderDocGrid(players);
+    show('s-doctor');
+  });
+}
+
+function renderDocGrid(players) {
+  const taken = {};
+  if (players) Object.values(players).forEach(p => {
+    if (p.team === myTeam && p.doctor) taken[p.doctor] = true;
+  });
+  const grid = document.getElementById('doc-grid');
+  grid.innerHTML = '';
+  DOCTORS.forEach(d => {
+    const div = document.createElement('div');
+    div.className = 'doc-card' + (taken[d.id] ? ' taken' : '');
+    div.dataset.id = d.id;
+    div.innerHTML = `<span class="doc-emoji">${d.emoji}</span><div class="doc-name">${d.name}</div>`;
+    if (!taken[d.id]) div.onclick = () => {
+      document.querySelectorAll('.doc-card').forEach(c => c.classList.remove('sel'));
+      div.classList.add('sel');
+      myDoc = d;
+    };
+    grid.appendChild(div);
+  });
+}
+
+function confirmDoc() {
+  if (!myDoc) { toast('❌ Mutaxassislik tanlang!'); return; }
+  // Race check
+  dbGet('battles/' + currentBattleId + '/players').then(players => {
+    const takenByTeam = players ? Object.values(players).filter(p => p.team===myTeam && p.doctor===myDoc.id).length > 0 : false;
+    if (takenByTeam) { toast('❌ Band! Boshqasini tanlang.'); myDoc=null; renderDocGrid(players); return; }
+
+    myId = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+    const playerData = {nick:myNick, team:myTeam, doctor:myDoc.id, score:0, answered:0, streak:0, penaltySent:0};
+    dbSet('battles/' + currentBattleId + '/players/' + myId, playerData).then(() => {
+      sessionStorage.setItem('psixo_myId', myId);
+      sessionStorage.setItem('psixo_battleId', currentBattleId);
+      showWaiting();
+      listenForStart();
+    });
+  });
+}
+
+// ══════════════════════════════════════════════
+// WAITING
+// ══════════════════════════════════════════════
+function showWaiting() {
+  document.getElementById('wait-emoji').textContent = myDoc.emoji;
+  document.getElementById('wait-name').textContent = myNick + ' — ' + myDoc.name;
+  document.getElementById('wait-role').textContent = (myTeam==='boys'?'👦 Yigitlar':'👧 Qizlar') + ' jamoasi';
+  show('s-waiting');
+}
+
+function listenForStart() {
+  dbOn('battles/' + currentBattleId, data => {
+    if (!data) return;
+    // Update counts
+    const players = data.players || {};
+    let b=0, g=0;
+    Object.values(players).forEach(p => { if(p.team==='boys') b++; else g++; });
+    document.getElementById('wait-boys-cnt').textContent = '👦 ' + b;
+    document.getElementById('wait-girls-cnt').textContent = '👧 ' + g;
+
+    if (data.status === 'live' && !gameStarted) {
+      gameStarted = true;
+      dbOff('battles/' + currentBattleId);
+      startGame(data);
+    }
+    if (data.status === 'done' && !gameEnded) {
+      gameEnded = true;
+      dbOff('battles/' + currentBattleId);
+      showResults(data);
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+// GAME START
+// ══════════════════════════════════════════════
+function startGame(data) {
+  timerLeft = GAME_SECS;
+  if (data.startTime) {
+    const elapsed = Math.floor((Date.now() - data.startTime) / 1000);
+    timerLeft = Math.max(0, GAME_SECS - elapsed);
+  }
+
+  document.getElementById('my-doc-emoji').textContent = myDoc.emoji;
+  document.getElementById('my-nick-lbl').textContent = myNick;
+  document.getElementById('my-role-lbl').textContent = myDoc.name + ' • ' + (myTeam==='boys'?'👦 Yigitlar':'👧 Qizlar');
+
+  show('s-game');
+  startTimer();
+  loadNextQ();
+
+  // Poll scores every 2s
+  pollInt = setInterval(() => {
+    dbGet('battles/' + currentBattleId).then(d => {
+      if (!d) return;
+      document.getElementById('hdr-boys').textContent = d.boysScore || 0;
+      document.getElementById('hdr-girls').textContent = d.girlsScore || 0;
+      checkPenaltyIncoming(d);
+      if (d.status === 'done' && !gameEnded) {
+        gameEnded = true;
+        clearInterval(pollInt);
+        clearInterval(timerInt);
+        showResults(d);
+      }
+    });
+  }, 2000);
+}
+
+// ══════════════════════════════════════════════
+// TIMER
+// ══════════════════════════════════════════════
+function startTimer() {
+  updateTimer();
+  timerInt = setInterval(() => {
+    timerLeft--;
+    updateTimer();
+    if (timerLeft <= 0) {
+      clearInterval(timerInt);
+      gameEnded = true;
+      dbUpdate('battles/' + currentBattleId, {status:'done'});
+    }
+  }, 1000);
+}
+
+function updateTimer() {
+  const m = Math.floor(timerLeft/60);
+  const s = timerLeft%60;
+  document.getElementById('timer-txt').textContent = m+':'+(s<10?'0':'')+s;
+  const pct = timerLeft / GAME_SECS;
+  const offset = 144.5 * (1 - pct);
+  const circ = document.getElementById('timer-circle');
+  circ.style.strokeDashoffset = offset;
+  circ.style.stroke = pct < 0.25 ? 'var(--red)' : pct < 0.5 ? 'var(--gold)' : 'var(--green)';
+}
+
+// ══════════════════════════════════════════════
+// QUESTION
+// ══════════════════════════════════════════════
+function loadNextQ() {
+  // Pick unseen question
+  let available = QUESTIONS.map((_,i)=>i).filter(i => !usedQIdxs.includes(i));
+  if (available.length === 0) { usedQIdxs = []; available = QUESTIONS.map((_,i)=>i); }
+  const idx = available[Math.floor(Math.random() * available.length)];
+  usedQIdxs.push(idx);
+  currentQ = {idx, ...QUESTIONS[idx]};
+
+  showPatientAnim(() => renderQ(currentQ, false));
+  answered = false;
+}
+
+function showPatientAnim(onDone) {
+  const overlay = document.getElementById('patient-anim');
+  const char = PATIENT_CHARS[Math.floor(Math.random() * PATIENT_CHARS.length)];
+  const docLines = [
+    myDoc.name + ' qabuliga bemor kelmoqda...',
+    'Yangi bemor navbatda!',
+    'Shifokor, bemor sizni kutmoqda!',
+    myDoc.emoji + ' ' + myDoc.name + ' ish boshlamoqda...',
+  ];
+  const subLines = [
+    'Savolni diqqat bilan o\'qing',
+    'Tez va to\'g\'ri javob bering',
+    myDoc.name + ' shifokor tayyormi?',
+    'Bemorga yordam bering!',
+  ];
+
+  document.getElementById('pat-char').textContent = char;
+  document.getElementById('pat-text').textContent = docLines[Math.floor(Math.random()*docLines.length)];
+  document.getElementById('pat-sub').textContent = subLines[Math.floor(Math.random()*subLines.length)];
+
+  overlay.classList.add('show');
+
+  // Reset animation
+  const el = document.getElementById('pat-char');
+  el.style.animation = 'none';
+  setTimeout(() => { el.style.animation = ''; }, 10);
+
+  setTimeout(() => {
+    overlay.classList.remove('show');
+    onDone && onDone();
+  }, 4800);
+}
+
+function renderQ(q, isPenalty) {
+  document.getElementById('q-topic').textContent = q.t;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('pen-notice').style.display = isPenalty ? 'inline-flex' : 'none';
+
+  const wrap = document.getElementById('opts-wrap');
+  wrap.innerHTML = '';
+  const letters = ['A','B','V','G'];
+
+  const opts = q.o.map((text,i) => ({text, orig:i}));
+  // Shuffle
+  for (let i=opts.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [opts[i],opts[j]] = [opts[j],opts[i]];
+  }
+
+  opts.forEach((opt,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span>${opt.text}`;
+    btn.onclick = () => handleAnswer(opt.orig === q.a, btn, opts, q, isPenalty);
+    wrap.appendChild(btn);
+  });
+}
+
+function handleAnswer(correct, clickedBtn, opts, q, isPenalty) {
+  if (answered) return;
+  answered = true;
+
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+
+  const letters = ['A','B','V','G'];
+  document.querySelectorAll('.opt-btn').forEach((b,i) => {
+    if (opts[i].orig === q.a) b.classList.add('correct');
+  });
+  if (!correct) clickedBtn.classList.add('wrong');
+
+  if (isPenalty) {
+    document.getElementById('pen-full').classList.remove('show');
+    if (!correct) {
+      applyScore(-PTS_PENALTY, false);
+      toast('❌ Jarima noto\'g\'ri! -5 bal');
+    } else {
+      toast('✅ Jarima to\'g\'ri yechildi!');
+    }
+    setTimeout(() => { answered=false; loadNextQ(); }, 1800);
+    return;
+  }
+
+  if (correct) {
+    myStreak++;
+    let pts = PTS_CORRECT;
+    if (myStreak >= 3) {
+      pts += PTS_STREAK_BONUS;
+      document.getElementById('streak-pill').classList.add('show');
+      // Send penalty after 3 streak
+      sendPenalty();
+    }
+    applyScore(pts, true);
+    showFeedback(true, pts);
+  } else {
+    myStreak = 0;
+    document.getElementById('streak-pill').classList.remove('show');
+    showFeedback(false, 0);
+    // Update streak in db
+    dbUpdate('battles/' + currentBattleId + '/players/' + myId, {streak: 0});
+  }
+
+  setTimeout(() => {
+    hideFeedback();
+    answered = false;
+    loadNextQ();
+  }, 1600);
+}
+
+function applyScore(delta, positive) {
+  myScore = Math.max(0, myScore + delta);
+  myAnswered++;
+  document.getElementById('my-score-lbl').textContent = myScore;
+
+  const updates = {
+    ['players/' + myId + '/score']: myScore,
+    ['players/' + myId + '/answered']: myAnswered,
+    ['players/' + myId + '/streak']: myStreak,
+  };
+
+  if (positive) {
+    const teamKey = myTeam === 'boys' ? 'boysScore' : 'girlsScore';
+    dbGet('battles/' + currentBattleId + '/' + teamKey).then(cur => {
+      updates[teamKey] = (cur || 0) + delta;
+      dbUpdate('battles/' + currentBattleId, updates);
+    });
+  } else {
+    dbGet('battles/' + currentBattleId).then(d => {
+      const teamKey = myTeam === 'boys' ? 'boysScore' : 'girlsScore';
+      updates[teamKey] = Math.max(0, (d[teamKey] || 0) + delta);
+      dbUpdate('battles/' + currentBattleId, updates);
+    });
+  }
+}
+
+// ══════════════════════════════════════════════
+// PENALTY SYSTEM
+// ══════════════════════════════════════════════
+function sendPenalty() {
+  dbGet('battles/' + currentBattleId + '/players/' + myId + '/penaltySent').then(sent => {
+    if ((sent || 0) >= 3) return; // limit per player
+    const otherTeam = myTeam === 'boys' ? 'girls' : 'boys';
+    dbGet('battles/' + currentBattleId + '/players').then(players => {
+      if (!players) return;
+      const targets = Object.entries(players).filter(([id,p]) => p.team===otherTeam && id!==myId);
+      if (!targets.length) return;
+      const [targetId] = targets[Math.floor(Math.random()*targets.length)];
+      const qIdx = Math.floor(Math.random() * QUESTIONS.length);
+      dbPush('battles/' + currentBattleId + '/penalties', {
+        from: myId, to: targetId, qIdx, used: false
+      });
+      dbUpdate('battles/' + currentBattleId + '/players/' + myId, {penaltySent: (sent||0)+1});
+      toast('🎯 Jarima savol yuborildi!');
+    });
+  });
+}
+
+function checkPenaltyIncoming(data) {
+  if (!data.penalties) return;
+  const pending = Object.entries(data.penalties).find(([id,p]) => p.to===myId && !p.used);
+  if (!pending) return;
+  const [penId, pen] = pending;
+  dbUpdate('battles/' + currentBattleId + '/penalties/' + penId, {used: true});
+  showPenaltyQ(QUESTIONS[pen.qIdx]);
+}
+
+function showPenaltyQ(q) {
+  document.getElementById('pen-topic').textContent = q.t;
+  document.getElementById('pen-text').textContent = q.q;
+  const wrap = document.getElementById('pen-opts');
+  wrap.innerHTML = '';
+  const letters = ['A','B','V','G'];
+  const opts = q.o.map((text,i) => ({text, orig:i}));
+  for (let i=opts.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [opts[i],opts[j]]=[opts[j],opts[i]]; }
+  opts.forEach((opt,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span>${opt.text}`;
+    btn.onclick = () => {
+      document.querySelectorAll('#pen-opts .opt-btn').forEach(b => b.disabled=true);
+      document.querySelectorAll('#pen-opts .opt-btn').forEach((b,bi) => { if(opts[bi].orig===q.a) b.classList.add('correct'); });
+      const ok = opt.orig===q.a;
+      if(!ok) { btn.classList.add('wrong'); applyScore(-PTS_PENALTY, false); toast('❌ Jarima noto\'g\'ri! -5 bal'); }
+      else toast('✅ Jarima to\'g\'ri!');
+      setTimeout(() => document.getElementById('pen-full').classList.remove('show'), 1800);
+    };
+    wrap.appendChild(btn);
+  });
+  document.getElementById('pen-full').classList.add('show');
+}
+
+// ══════════════════════════════════════════════
+// FEEDBACK
+// ══════════════════════════════════════════════
+function showFeedback(ok, pts) {
+  const box = document.getElementById('fb-box');
+  box.style.borderColor = ok ? 'var(--green)' : 'var(--red)';
+  document.getElementById('fb-emoji').textContent = ok ? '✅' : '❌';
+  document.getElementById('fb-title').textContent = ok ? "To'g'ri!" : "Noto'g'ri!";
+  document.getElementById('fb-sub').textContent = ok
+    ? '+' + pts + ' bal' + (pts > PTS_CORRECT ? ' 🔥 Streak bonus! Jarima yuborildi!' : '')
+    : 'Keyingi savolda omad!';
+  if (!ok) { box.classList.add('shake'); setTimeout(()=>box.classList.remove('shake'),400); }
+  document.getElementById('fb-overlay').classList.add('show');
+}
+function hideFeedback() { document.getElementById('fb-overlay').classList.remove('show'); }
+
+// ══════════════════════════════════════════════
+// RESULTS
+// ══════════════════════════════════════════════
+function showResults(data) {
+  clearInterval(timerInt);
+  clearInterval(pollInt);
+
+  const boys = data.boysScore || 0;
+  const girls = data.girlsScore || 0;
+  document.getElementById('res-boys').textContent = boys;
+  document.getElementById('res-girls').textContent = girls;
+
+  let winner, sub, banner;
+  if (boys > girls) { winner='👦 Yigitlar G\'olib!'; sub=boys+' vs '+girls+' bal'; banner='🏆'; }
+  else if (girls > boys) { winner='👧 Qizlar G\'olib!'; sub=girls+' vs '+boys+' bal'; banner='🏆'; }
+  else { winner='🤝 Durrang!'; sub=boys+'='+girls; banner='🤝'; }
+
+  document.getElementById('res-banner').textContent = banner;
+  document.getElementById('res-winner').textContent = winner;
+  document.getElementById('res-sub').textContent = sub;
+
+  // Podium
+  const players = data.players ? Object.values(data.players).sort((a,b)=>(b.score||0)-(a.score||0)) : [];
+  const podium = document.getElementById('podium');
+  podium.innerHTML = '';
+  const arrangement = [players[1], players[0], players[2]];
+  const classes = ['pod-2','pod-1','pod-3'];
+  const nums = ['2','1','3'];
+  arrangement.forEach((p,i) => {
+    if (!p) return;
+    const doc = DOCTORS.find(d => d.id===p.doctor);
+    const div = document.createElement('div');
+    div.className = 'pod-item';
+    div.innerHTML = `<div class="pod-block ${classes[i]}">${nums[i]}</div><div style="font-size:18px">${doc?doc.emoji:'👤'}</div><div style="font-size:11px;font-weight:700">${p.nick}</div><div style="font-size:10px;color:var(--muted)">${p.score||0} bal</div>`;
+    podium.appendChild(div);
+  });
+
+  show('s-results');
+  launchConfetti();
+
+  // Save to history
+  saveBattleHistory(data, winner);
+}
+
+function saveBattleHistory(data, winner) {
+  if (!currentBattleId) return;
+  dbUpdate('battles/' + currentBattleId, {status:'done', winner, endTime: Date.now()});
+}
+
+function launchConfetti() {
+  const c = document.getElementById('confetti');
+  c.innerHTML = '';
+  const colors = ['#ffd60a','#0a84ff','#ff375f','#30d158','#bf5af2','#ff9f0a'];
+  for (let i=0;i<70;i++) {
+    const el = document.createElement('div');
+    el.className = 'conf';
+    el.style.cssText = `left:${Math.random()*100}%;top:-10px;width:${4+Math.random()*7}px;height:${4+Math.random()*7}px;background:${colors[Math.floor(Math.random()*colors.length)]};border-radius:${Math.random()>.5?'50%':'2px'};animation-delay:${Math.random()*2}s;animation-duration:${2+Math.random()*2}s`;
+    c.appendChild(el);
+  }
+}
+
+// ══════════════════════════════════════════════
+// ADMIN
+// ══════════════════════════════════════════════
+let adminInterval = null;
+let currentAdminTab = 'battles';
+
+function adminLogin() {
+  const pass = document.getElementById('inp-admin-pass').value.trim();
+  if (pass !== ADMIN_PASS) { toast('❌ Noto\'g\'ri!'); return; }
+  show('s-admin');
+  adminRefresh();
+  adminInterval = setInterval(adminRefresh, 2500);
+}
+
+function adminTab(tab) {
+  ['battles','live','history'].forEach(t => {
+    document.getElementById('tab-content-'+t).style.display = t===tab?'block':'none';
+    const btn = document.getElementById('tab-'+t);
+    btn.className = t===tab ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
+  });
+  currentAdminTab = tab;
+}
+
+function adminRefresh() {
+  dbGet('battles').then(battles => {
+    if (currentAdminTab === 'battles') renderBattlesList(battles);
+    if (currentAdminTab === 'live') renderLive(battles);
+    if (currentAdminTab === 'history') renderHistory(battles);
+  });
+}
+
+function createBattle() {
+  const name = document.getElementById('inp-battle-name').value.trim();
+  if (!name) { toast('❌ Battle nomini kiriting!'); return; }
+  const battleData = {
+    name, status:'waiting', boysScore:0, girlsScore:0,
+    totalAnswered:0, createdAt: Date.now(), players:{}, penalties:{}
+  };
+  dbPush('battles', battleData).then(id => {
+    toast('✅ Battle yaratildi: ' + name);
+    document.getElementById('inp-battle-name').value = '';
+    adminRefresh();
+  });
+}
+
+function renderBattlesList(battles) {
+  const el = document.getElementById('battles-list');
+  el.innerHTML = '';
+  if (!battles) { el.innerHTML = '<p class="info">Hali battle yo\'q</p>'; return; }
+
+  Object.entries(battles).reverse().forEach(([id,b]) => {
+    const div = document.createElement('div');
+    div.className = 'battle-item';
+
+    const players = b.players ? Object.values(b.players) : [];
+    const boysCnt = players.filter(p=>p.team==='boys').length;
+    const girlsCnt = players.filter(p=>p.team==='girls').length;
+
+    const statusClass = b.status==='waiting'?'bs-waiting': b.status==='live'?'bs-live':'bs-done';
+    const statusText = b.status==='waiting'?'⏳ Kutilmoqda': b.status==='live'?'🔴 LIVE':'✅ Tugadi';
+
+    div.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div style="font-family:'Orbitron',monospace;font-size:13px;font-weight:700">${b.name}</div>
+        <span class="battle-status ${statusClass}">${statusText}</span>
+      </div>
+      <div style="display:flex;gap:12px;font-size:12px;color:var(--muted);margin-bottom:10px">
+        <span>👦 ${boysCnt}/7</span><span>👧 ${girlsCnt}/7</span><span>📊 ${b.totalAnswered||0} savol</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${b.status==='waiting' ? `<button class="btn btn-green btn-sm" onclick="adminStartBattle('${id}')">▶ Boshlash</button>` : ''}
+        ${b.status==='live' ? `<button class="btn btn-red btn-sm" onclick="adminEndBattle('${id}')">⏹ Tugatish</button>` : ''}
+        <button class="btn btn-ghost btn-sm" onclick="adminViewHospital('${id}')">🏥 Kasalxona</button>
+      </div>
+    `;
+    el.appendChild(div);
+  });
+}
+
+function adminStartBattle(id) {
+  dbUpdate('battles/' + id, {status:'live', startTime: Date.now()}).then(() => {
+    toast('✅ Battle boshlandi!');
+    // Auto end after GAME_SECS
+    setTimeout(() => {
+      dbGet('battles/'+id+'/status').then(st => {
+        if (st === 'live') dbUpdate('battles/'+id, {status:'done', endTime:Date.now()});
+      });
+    }, GAME_SECS * 1000);
+    adminRefresh();
+  });
+}
+
+function adminEndBattle(id) {
+  dbUpdate('battles/' + id, {status:'done', endTime:Date.now()}).then(() => {
+    toast('⏹ Tugadi!'); adminRefresh();
+  });
+}
+
+function adminViewHospital(id) {
+  currentBattleId = id;
+  dbGet('battles/'+id).then(data => {
+    renderHospital(data, document.getElementById('hospital-content'));
+    show('s-hospital');
+  });
+}
+
+function renderLive(battles) {
+  if (!battles) return;
+  const active = Object.entries(battles).find(([id,b]) => b.status==='live');
+  if (!active) {
+    document.getElementById('adm-status').textContent = 'Kutilmoqda';
+    return;
+  }
+  const [id,b] = active;
+  const players = b.players ? Object.values(b.players) : [];
+  document.getElementById('adm-players').textContent = players.length;
+  document.getElementById('adm-answered').textContent = b.totalAnswered||0;
+  document.getElementById('adm-status').textContent = 'LIVE 🔴';
+  document.getElementById('adm-boys-sc').textContent = b.boysScore||0;
+  document.getElementById('adm-girls-sc').textContent = b.girlsScore||0;
+
+  renderHospital(b, document.getElementById('adm-hospital'));
+
+  const sorted = players.sort((a,z)=>(z.score||0)-(a.score||0));
+  const list = document.getElementById('adm-players-list');
+  list.innerHTML = '';
+  sorted.forEach((p,i) => {
+    const doc = DOCTORS.find(d=>d.id===p.doctor);
+    const div = document.createElement('div');
+    div.className = 'player-row';
+    div.innerHTML = `
+      <div class="player-rank">#${i+1}</div>
+      <div class="team-dot" style="background:${p.team==='boys'?'var(--blue)':'var(--pink)'}"></div>
+      <div style="font-size:18px">${doc?doc.emoji:'👤'}</div>
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:13px">${p.nick}</div>
+        <div style="font-size:11px;color:var(--muted)">${doc?doc.name:'-'} • ${p.answered||0} savol • streak:${p.streak||0}</div>
+      </div>
+      <div style="font-family:'Orbitron',monospace;font-size:14px;font-weight:700;color:var(--gold)">${p.score||0}</div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function renderHospital(data, container) {
+  if (!container) return;
+  container.innerHTML = '';
+  const players = data.players ? Object.values(data.players) : [];
+  const grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px';
+
+  ['boys','girls'].forEach(team => {
+    const members = players.filter(p=>p.team===team);
+    const total = members.reduce((s,p)=>(p.score||0)+s,0);
+    const teamColor = team==='boys'?'var(--blue)':'var(--pink)';
+    const label = team==='boys'?'👦 Yigitlar':'👧 Qizlar';
+    const maxScore = Math.max(...players.map(p=>p.score||0), 1);
+
+    const col = document.createElement('div');
+    col.style.cssText = `background:var(--card);border-radius:14px;border:1px solid var(--border);overflow:hidden`;
+    col.innerHTML = `<div style="padding:10px 12px;background:rgba(${team==='boys'?'10,132,255':'255,55,95'},.1);color:${teamColor};font-family:'Orbitron',monospace;font-size:11px;font-weight:700;display:flex;justify-content:space-between"><span>${label}</span><span style="color:var(--gold)">${total}</span></div>`;
+
+    members.forEach(p => {
+      const doc = DOCTORS.find(d=>d.id===p.doctor);
+      const pct = ((p.score||0) / maxScore * 100).toFixed(0);
+      const streakBadge = (p.streak||0) >= 3 ? `<span style="font-size:9px;background:rgba(255,159,10,.15);color:var(--orange);border-radius:4px;padding:1px 5px;font-weight:800">🔥${p.streak}</span>` : '';
+      const row = document.createElement('div');
+      row.style.cssText = 'padding:8px 12px;border-top:1px solid var(--border)';
+      row.innerHTML = `
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+          <span style="font-size:16px">${doc?doc.emoji:'👤'}</span>
+          <div style="flex:1">
+            <div style="font-size:11px;font-weight:700">${p.nick} ${streakBadge}</div>
+            <div style="font-size:10px;color:var(--muted)">${doc?doc.name:'-'}</div>
+          </div>
+          <div style="font-family:'Orbitron',monospace;font-size:13px;font-weight:700;color:var(--gold)">${p.score||0}</div>
+        </div>
+        <div class="hos-bar"><div class="hos-bar-fill" style="width:${pct}%;background:${teamColor}"></div></div>
+      `;
+      col.appendChild(row);
+    });
+    grid.appendChild(col);
+  });
+  container.appendChild(grid);
+}
+
+function renderHistory(battles) {
+  const el = document.getElementById('history-list');
+  el.innerHTML = '';
+  if (!battles) { el.innerHTML = '<p class="info">Tarix yo\'q</p>'; return; }
+
+  const done = Object.entries(battles).filter(([,b])=>b.status==='done').reverse();
+  if (!done.length) { el.innerHTML = '<p class="info">Tugatilgan battle yo\'q</p>'; return; }
+
+  done.forEach(([id,b]) => {
+    const players = b.players ? Object.values(b.players) : [];
+    const top3 = players.sort((a,z)=>(z.score||0)-(a.score||0)).slice(0,3);
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    div.innerHTML = `
+      <div class="history-header">
+        <div class="history-name">⚔️ ${b.name}</div>
+        <span class="battle-status bs-done">✅ Tugadi</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+        <div style="background:rgba(10,132,255,.08);border-radius:8px;padding:6px 10px;text-align:center">
+          <div style="font-family:'Orbitron',monospace;font-size:16px;font-weight:900;color:var(--blue)">${b.boysScore||0}</div>
+          <div style="font-size:10px;color:var(--muted)">👦 Yigitlar</div>
+        </div>
+        <div style="background:rgba(255,55,95,.08);border-radius:8px;padding:6px 10px;text-align:center">
+          <div style="font-family:'Orbitron',monospace;font-size:16px;font-weight:900;color:var(--pink)">${b.girlsScore||0}</div>
+          <div style="font-size:10px;color:var(--muted)">👧 Qizlar</div>
+        </div>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:var(--gold);margin-bottom:6px">🏆 ${b.winner||'Noma\'lum'}</div>
+      <div class="section-title" style="margin-bottom:4px">Top o'yinchilar</div>
+      ${top3.map((p,i)=>{
+        const doc = DOCTORS.find(d=>d.id===p.doctor);
+        return `<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px solid var(--border)">
+          <span style="font-family:'Orbitron',monospace;font-size:10px;color:var(--muted);width:18px">#${i+1}</span>
+          <span style="font-size:14px">${doc?doc.emoji:'👤'}</span>
+          <span style="font-size:12px;font-weight:700;flex:1">${p.nick}</span>
+          <span style="font-family:'Orbitron',monospace;font-size:12px;color:var(--gold)">${p.score||0}</span>
+          <span style="font-size:10px;color:${p.team==='boys'?'var(--blue)':'var(--pink)'}">${p.team==='boys'?'👦':'👧'}</span>
+        </div>`;
+      }).join('')}
+      <div style="font-size:10px;color:var(--muted);margin-top:6px">${players.length} ishtirokchi • ${b.totalAnswered||0} savol yechildi</div>
+    `;
+    el.appendChild(div);
+  });
+}
+
+// ══════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ══════════════════════════════════════════════
+// INIT — restore session
+// ══════════════════════════════════════════════
+window.addEventListener('load', () => {
+  const savedId = sessionStorage.getItem('psixo_myId');
+  const savedBattle = sessionStorage.getItem('psixo_battleId');
+  if (!savedId || !savedBattle) return;
+
+  dbGet('battles/' + savedBattle).then(data => {
+    if (!data || !data.players || !data.players[savedId]) return;
+    const p = data.players[savedId];
+    myId = savedId;
+    currentBattleId = savedBattle;
+    myNick = p.nick;
+    myTeam = p.team;
+    myDoc = DOCTORS.find(d => d.id === p.doctor);
+    myScore = p.score || 0;
+    myStreak = p.streak || 0;
+    myAnswered = p.answered || 0;
+
+    if (!myDoc) return;
+
+    document.getElementById('my-score-lbl').textContent = myScore;
+
+    if (data.status === 'done') { showResults(data); }
+    else if (data.status === 'live') { gameStarted=true; startGame(data); }
+    else { showWaiting(); listenForStart(); }
+  });
+});
+
+// Init offline mode notice
+window.addEventListener('load', () => {
+  if (useLocal) {
+    setTimeout(() => toast('⚠️ Offline rejim — Firebase ulanmagan'), 1000);
+  }
+});
+</script>
+</body>
+</html>
